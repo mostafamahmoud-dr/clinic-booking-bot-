@@ -25,6 +25,12 @@ DATA_DIR = tempfile.mkdtemp(prefix="clinic-serverless-")
 os.environ["CLINIC_DATA_DIR"] = DATA_DIR
 os.environ["CLINIC_REMINDER_LEAD_MINUTES"] = "100000"
 
+# config may already have been imported by the other test module, with the
+# repository's data directory, so point it at this run's directory as well
+import config  # noqa: E402
+
+config.DATA_DIR = DATA_DIR
+
 import api.index as serverless  # noqa: E402
 import api.reminders as reminders  # noqa: E402
 from app import whatsapp  # noqa: E402
