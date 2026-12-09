@@ -48,7 +48,7 @@ python3 -m app.server --with-reminders
 Then open <http://127.0.0.1:8000/simulator> and type to it like a patient.
 <http://127.0.0.1:8000/simulator/sheet> shows the spreadsheet it is writing.
 
-Run the tests:
+Run the tests (22 of them):
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -97,7 +97,11 @@ middle of a conversation does not lose the thread.
 | `app/messages.py` | every sentence the bot says, in both languages |
 | `app/store.py` | CSV and JSON files, no database to install |
 | `app/simulator.html` | the phone-shaped page used for local testing |
-| `tests/test_booking.py` | 17 tests over the language parsing and the whole booking flow |
+| `tests/test_booking.py` | 18 tests over the language parsing and the whole booking flow |
+| `tests/test_serverless.py` | 4 tests that drive `api/index.py` the way Vercel calls it |
+| `api/index.py` | the Vercel entry point: the same handler, on `/tmp` |
+| `api/reminders.py` | the cron target for one reminder pass |
+| `vercel.json` | routes, bundled files and the hourly cron |
 
 ## Connecting a real WhatsApp number
 
@@ -140,6 +144,43 @@ This matters for anyone reviewing the project, so plainly:
   a day later. In real use it is 24 hours (`REMINDER_LEAD_MINUTES`).
 - **Test data**: the patients in the demo are made up (`201000000001`,
   "منى عادل"). No real patient data is in the repository.
+
+## Deploying on Vercel
+
+The repository is shaped to import into Vercel: `api/index.py` is the entry
+point for the webhook and the simulator, `api/reminders.py` is a cron target,
+and `vercel.json` carries the routes, the bundled `app/` directory and the
+schedule.
+
+What works there: the webhook, the whole booking flow, the simulator page and
+the spreadsheet view, all served by `api/index.py`.
+
+What does not, and why:
+
+- Vercel's filesystem is read-only apart from `/tmp`, and `/tmp` belongs to one
+  instance and is thrown away when that instance recycles. So the entry point
+  sets `CLINIC_DATA_DIR=/tmp/clinic-data`: a booking survives while that
+  instance stays warm, and a cold start, or a second instance, sees an empty
+  clinic. Two patients in a row can see different data.
+- The reminder loop cannot run inside a serverless function. `vercel.json`
+  schedules `api/reminders.py` hourly, but that function runs in its own
+  instance with its own `/tmp`, so it cannot see the bookings the webhook
+  wrote. The cron is wired up, not useful.
+- A real deployment needs a shared store: Postgres (Vercel Postgres, Neon,
+  Supabase) or KV/Redis, plus the same cron. `app/store.py` is the only file
+  that would change; the rest of the code calls five methods on it
+  (`list_appointments`, `book`, `reschedule`, `cancel`, `mark_reminder_sent`)
+  and two for conversation state.
+
+Tested locally in that shape, not on Vercel:
+
+```bash
+python3 -m unittest tests.test_serverless -v
+```
+
+That imports `api/index.py` the way Vercel does, serves the handler over HTTP,
+and books an appointment through `/webhook`. I have not deployed it, so nothing
+here says the deployment works.
 
 ## Known limits, and what I would change if I rebuilt it
 

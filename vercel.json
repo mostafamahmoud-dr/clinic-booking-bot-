@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "app/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/index" },
+    { "source": "/webhook", "destination": "/api/index" },
+    { "source": "/simulator", "destination": "/api/index" },
+    { "source": "/simulator/(.*)", "destination": "/api/index" },
+    { "source": "/api/appointments", "destination": "/api/index" },
+    { "source": "/api/events", "destination": "/api/index" },
+    { "source": "/health", "destination": "/api/index" }
+  ],
+  "crons": [
+    { "path": "/api/reminders", "schedule": "0 * * * *" }
+  ]
+}
