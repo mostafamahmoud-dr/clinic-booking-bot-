@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clinic booking bot - local simulator</title>
+<style>
+  :root { --green:#075E54; --bubble-out:#DCF8C6; --bubble-in:#FFFFFF; --chat:#ECE5DD; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", "DejaVu Sans", Arial, sans-serif; background:#e9edef;
+         display:flex; align-items:center; justify-content:center; min-height:100vh; padding:18px; }
+  .device { width:430px; height:820px; background:#fff; border-radius:14px; overflow:hidden;
+            box-shadow:0 10px 30px rgba(0,0,0,.25); display:flex; flex-direction:column; }
+  header { background:var(--green); color:#fff; padding:12px 14px; display:flex; gap:10px; align-items:center; }
+  .avatar { width:38px; height:38px; border-radius:50%; background:#128C7E; display:flex;
+            align-items:center; justify-content:center; font-size:14px; font-weight:600; }
+  .title { font-size:15px; font-weight:600; line-height:1.2; }
+  .subtitle { font-size:11px; opacity:.85; }
+  .chat { flex:1; overflow-y:auto; background:var(--chat); padding:14px 12px 18px; }
+  .bubble { max-width:78%; padding:8px 11px 6px; border-radius:8px; margin:6px 0; font-size:14px;
+            line-height:1.45; white-space:pre-wrap; word-wrap:break-word; box-shadow:0 1px 1px rgba(0,0,0,.12); }
+  .in { background:var(--bubble-in); border-top-left-radius:0; }
+  .out { background:var(--bubble-out); margin-left:auto; border-top-right-radius:0; }
+  .meta { font-size:10px; color:#667781; text-align:right; margin-top:3px; }
+  .composer { display:flex; gap:8px; padding:10px; background:#f0f2f5; }
+  .composer input { flex:1; border:none; border-radius:20px; padding:11px 14px; font-size:14px; outline:none; }
+  .composer button { background:#00A884; color:#fff; border:none; border-radius:50%; width:42px; height:42px;
+                     font-size:16px; cursor:pointer; }
+  .note { font-size:11px; color:#667781; text-align:center; padding:6px 10px; background:#f0f2f5; }
+  .empty { color:#8696a0; text-align:center; font-size:13px; margin-top:40px; }
+</style>
+</head>
+<body>
+<div class="device">
+  <header>
+    <div class="avatar">AN</div>
+    <div>
+      <div class="title" id="clinic">Al Nour Clinic</div>
+      <div class="subtitle" id="status">online &middot; local simulator</div>
+    </div>
+  </header>
+  <div class="chat" id="chat"><div class="empty">No messages yet. Send one below.</div></div>
+  <form class="composer" id="composer">
+    <input id="text" placeholder="Type a message" autocomplete="off">
+    <button type="submit" title="Send">&#10148;</button>
+  </form>
+  <div class="note">Local simulator: each message is posted to /webhook in the same JSON shape the WhatsApp Cloud API uses.</div>
+</div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const waId = params.get("wa_id") || "201000000001";
+  const patientName = params.get("name") || "";
+  const chat = document.getElementById("chat");
+
+  function render(entries) {
+    if (!entries.length) {
+      chat.innerHTML = '<div class="empty">No messages yet. Send one below.</div>';
+      return;
+    }
+    chat.innerHTML = entries.map(function (entry) {
+      const cls = entry.role === "patient" ? "out" : "in";
+      const text = entry.text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      return '<div class="bubble ' + cls + '">' + text +
+             '<div class="meta">' + entry.at + '</div></div>';
+    }).join("");
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  async function refresh() {
+    const response = await fetch("/simulator/history?wa_id=" + encodeURIComponent(waId));
+    render(await response.json());
+  }
+
+  document.getElementById("composer").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const input = document.getElementById("text");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    await fetch("/simulator/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ wa_id: waId, text: text, name: patientName })
+    });
+    refresh();
+  });
+
+  refresh();
+  setInterval(refresh, 3000);
+</script>
+</body>
+</html>
