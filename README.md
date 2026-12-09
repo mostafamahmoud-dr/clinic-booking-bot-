@@ -9,7 +9,7 @@ logged.
 Built as a portfolio project. It runs end to end on a laptop with no accounts
 and no paid services.
 
-![the bot booking an appointment](demo/screenshots/frame_06.png)
+![the bot booking an appointment](demo/screenshots/key-booked.png)
 
 ## What it does
 

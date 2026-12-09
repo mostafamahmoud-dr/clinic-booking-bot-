@@ -59,16 +59,16 @@ Recorded by `demo/record_demo.py` against the running bot.
 
 تم الحجز
 
-رقم الحجز: A031737
+رقم الحجز: AD106BA
 الاسم: منى عادل
 الميعاد: الخميس 10 ديسمبر، 10:00 ص
 
 هبعتلك تذكير قبل الميعاد بـ ٢٤ ساعة.
 لو محتاج تأجل أو تلغي، اكتب «تأجيل» أو «إلغاء».
 
-**bot (reminder):**
+**Bot (201000000001):**
 
-sent by the reminder loop
+(reminder, sent by the reminder loop)
 
 **Patient (201000000001):**
 
@@ -94,13 +94,13 @@ sent by the reminder loop
 
 تم التأجيل
 
-رقم الحجز: A031737
+رقم الحجز: AD106BA
 الميعاد الجديد: الاربع 9 ديسمبر، 11:30 ص
 مع د. سارة
 
-**bot (reminder):**
+**Bot (201000000001):**
 
-sent by the reminder loop
+(reminder, sent by the reminder loop)
 
 **Patient (201000000001):**
 
@@ -108,7 +108,7 @@ sent by the reminder loop
 
 **Bot (201000000001):**
 
-عندك ميعاد الاربع 9 ديسمبر، 11:30 ص مع د. سارة، رقم A031737.
+عندك ميعاد الاربع 9 ديسمبر، 11:30 ص مع د. سارة، رقم AD106BA.
 أألغيه؟
 
 رد بـ«تمام» للإلغاء، أو «لا» لو هتحضر.
@@ -119,7 +119,7 @@ sent by the reminder loop
 
 **Bot (201000000001):**
 
-تم إلغاء الميعاد A031737 اللي كان الاربع 9 ديسمبر، 11:30 ص.
+تم إلغاء الميعاد AD106BA اللي كان الاربع 9 ديسمبر، 11:30 ص.
 لو عايز تحجز تاني في أي وقت، أنا هنا.
 
 **Patient (201000000002):**
@@ -160,7 +160,7 @@ yes
 
 Booked
 
-Booking number: A613C9B
+Booking number: A703394
 Name: Omar Khaled
 Time: Thursday 10 December, 10:00 AM
 

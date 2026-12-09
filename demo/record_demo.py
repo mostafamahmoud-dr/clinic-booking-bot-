@@ -31,21 +31,23 @@ BASE = "http://127.0.0.1:%d" % PORT
 PATIENT_AR = "201000000001"
 PATIENT_EN = "201000000002"
 
+# key: a copy of that frame is kept under demo/screenshots/key-<key>.png, so
+# the README and other pages can point at a stable file name
 SCRIPT = [
-    (PATIENT_AR, "", "السلام عليكم", "patient opens the chat"),
-    (PATIENT_AR, "", "عايز أحجز ميعاد يوم الخميس الصبح", "asks for Thursday morning"),
-    (PATIENT_AR, "", "1", "picks the first slot"),
-    (PATIENT_AR, "", "منى عادل", "gives her name"),
-    (PATIENT_AR, "", "تمام", "confirms"),
-    ("__wait_reminder__", "", "", "reminder fires"),
-    (PATIENT_AR, "", "عايز أأجل الميعاد", "asks to move it"),
-    (PATIENT_AR, "", "2", "picks the second slot"),
-    ("__wait_reminder__", "", "", "reminder follows the new time"),
-    (PATIENT_AR, "", "إلغاء", "asks to cancel"),
-    (PATIENT_AR, "", "تمام", "confirms the cancellation"),
-    (PATIENT_EN, "Omar Khaled", "Hi, do you have anything tomorrow morning?", "English patient"),
-    (PATIENT_EN, "Omar Khaled", "1", "picks a slot; the name comes from the WhatsApp profile"),
-    (PATIENT_EN, "Omar Khaled", "yes", "confirms"),
+    {"wa": PATIENT_AR, "name": "", "text": "السلام عليكم", "key": None},
+    {"wa": PATIENT_AR, "name": "", "text": "عايز أحجز ميعاد يوم الخميس الصبح", "key": "slots"},
+    {"wa": PATIENT_AR, "name": "", "text": "1", "key": None},
+    {"wa": PATIENT_AR, "name": "", "text": "منى عادل", "key": None},
+    {"wa": PATIENT_AR, "name": "", "text": "تمام", "key": "booked"},
+    {"wa": "__reminder__", "name": "", "text": "", "key": None},
+    {"wa": PATIENT_AR, "name": "", "text": "عايز أأجل الميعاد", "key": None},
+    {"wa": PATIENT_AR, "name": "", "text": "2", "key": None},
+    {"wa": "__reminder__", "name": "", "text": "", "key": None},
+    {"wa": PATIENT_AR, "name": "", "text": "إلغاء", "key": None},
+    {"wa": PATIENT_AR, "name": "", "text": "تمام", "key": None},
+    {"wa": PATIENT_EN, "name": "Omar Khaled", "text": "Hi, do you have anything tomorrow morning?", "key": None},
+    {"wa": PATIENT_EN, "name": "Omar Khaled", "text": "1", "key": "english"},
+    {"wa": PATIENT_EN, "name": "Omar Khaled", "text": "yes", "key": None},
 ]
 
 
@@ -112,44 +114,45 @@ def main():
          "--reminder-lead-minutes", "100000"],
         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     transcript = []
+    frames = []
     try:
         wait_for_server()
-        frame = 0
 
-        frame += 1
-        shoot(BASE + "/simulator?wa_id=" + PATIENT_AR,
-              os.path.join(SHOTS_DIR, "frame_%02d.png" % frame))
+        def snap(wa_id, size="520,900"):
+            path = os.path.join(SHOTS_DIR, "frame_%02d.png" % (len(frames) + 1))
+            shoot(BASE + "/simulator?wa_id=" + wa_id, path, size=size)
+            frames.append(path)
+            return path
 
-        for wa_id, name, text, label in SCRIPT:
-            if wa_id == "__wait_reminder__":
-                target = PATIENT_AR if "new time" not in label else PATIENT_AR
-                wait_for_bot_message(target, 0, timeout=20, needle="تذكير")
+        snap(PATIENT_AR)
+
+        for step in SCRIPT:
+            if step["wa"] == "__reminder__":
+                if wait_for_bot_message(PATIENT_AR, 0, timeout=20, needle="تذكير") is None:
+                    raise RuntimeError("no reminder arrived")
                 time.sleep(1)
-                frame += 1
-                shoot(BASE + "/simulator?wa_id=" + target,
-                      os.path.join(SHOTS_DIR, "frame_%02d.png" % frame))
-                transcript.append(("bot (reminder)", "", "sent by the reminder loop"))
+                snap(PATIENT_AR)
+                transcript.append(("bot", PATIENT_AR, "(reminder, sent by the reminder loop)"))
                 continue
 
-            history_before = http_json("/simulator/history?wa_id=" + wa_id)
-            bot_before = len([e for e in history_before if e["role"] == "bot"])
-            http_json("/simulator/send", {"wa_id": wa_id, "text": text, "name": name})
-            reply = wait_for_bot_message(wa_id, bot_before)
+            before = http_json("/simulator/history?wa_id=" + step["wa"])
+            bot_before = len([e for e in before if e["role"] == "bot"])
+            http_json("/simulator/send", {"wa_id": step["wa"], "text": step["text"], "name": step["name"]})
+            reply = wait_for_bot_message(step["wa"], bot_before)
             if reply is None:
-                raise RuntimeError("no reply to: " + text)
+                raise RuntimeError("no reply to: " + step["text"])
             time.sleep(0.8)
-            frame += 1
-            shoot(BASE + "/simulator?wa_id=" + wa_id,
-                  os.path.join(SHOTS_DIR, "frame_%02d.png" % frame))
-            transcript.append(("patient", wa_id, text))
-            transcript.append(("bot", wa_id, reply))
-            print("ok  %-42s -> %s" % (text[:40], reply.splitlines()[0][:50]))
+            path = snap(step["wa"])
+            if step["key"]:
+                shutil.copy(path, os.path.join(SHOTS_DIR, "key-%s.png" % step["key"]))
+            transcript.append(("patient", step["wa"], step["text"]))
+            transcript.append(("bot", step["wa"], reply))
+            print("ok  %-42s -> %s" % (step["text"][:40], reply.splitlines()[0][:50]))
 
-        frame += 1
-        shoot(BASE + "/simulator/sheet", os.path.join(SHOTS_DIR, "frame_%02d.png" % frame),
-              size="1180,560")
+        # a short window, so the spreadsheet shot holds only the table
+        sheet_path = os.path.join(SHOTS_DIR, "key-sheet.png")
+        shoot(BASE + "/simulator/sheet", sheet_path, size="1180,300")
 
-        # keep the evidence next to the demo
         for name in ("appointments.csv", "events.csv"):
             source = os.path.join(DATA_DIR, name)
             if os.path.exists(source):
@@ -162,36 +165,34 @@ def main():
                 f.write("**%s%s:**\n\n%s\n\n" % (who, " (%s)" % wa_id if wa_id else "", text))
 
         # drop frames that look exactly like the one before, so the video has no dead time
-        frames = []
+        keep = []
         previous = None
-        for name in sorted(os.listdir(SHOTS_DIR)):
-            if not name.endswith(".png"):
-                continue
-            path = os.path.join(SHOTS_DIR, name)
+        for path in frames:
             digest = hash(open(path, "rb").read())
             if digest == previous:
                 os.remove(path)
                 continue
             previous = digest
-            frames.append(path)
+            keep.append(path)
 
         # renumber, so the folder has no gaps
-        for index, path in enumerate(frames, start=1):
+        for index, path in enumerate(keep, start=1):
             new_path = os.path.join(SHOTS_DIR, "frame_%02d.png" % index)
             if path != new_path:
                 os.rename(path, new_path)
-            frames[index - 1] = new_path
+            keep[index - 1] = new_path
+
         concat_file = os.path.join("/tmp", "clinic-demo-frames.txt")
         with open(concat_file, "w", encoding="utf-8") as f:
-            for path in frames:
+            for path in keep:
                 f.write("file '%s'\nduration 2\n" % path)
-            f.write("file '%s'\n" % frames[-1])
+            f.write("file '%s'\n" % keep[-1])
         subprocess.run([
             "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_file,
             "-vf", "scale=1040:-2:flags=lanczos,format=yuv420p",
             "-r", "30", os.path.join(DEMO_DIR, "demo.mp4"),
         ], check=True, capture_output=True)
-        print("\n%d frames, %d transcript entries, demo.mp4 written" % (len(frames), len(transcript)))
+        print("\n%d frames kept, %d transcript entries, demo.mp4 written" % (len(keep), len(transcript)))
     finally:
         server.terminate()
         try:
