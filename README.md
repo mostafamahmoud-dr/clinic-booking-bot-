@@ -9,6 +9,10 @@ logged.
 Built as a portfolio project. It runs end to end on a laptop with no accounts
 and no paid services.
 
+This is an AI-assisted prototype: I built it with Claude as a pair, reviewing
+each part. The demo runs on a simulated WhatsApp, not a real number, so real
+WhatsApp sending was not exercised. The 22 tests run locally.
+
 ![the bot booking an appointment](demo/screenshots/key-booked.png)
 
 ## What it does
