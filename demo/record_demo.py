@@ -128,11 +128,12 @@ def main():
 
         for step in SCRIPT:
             if step["wa"] == "__reminder__":
-                if wait_for_bot_message(PATIENT_AR, 0, timeout=20, needle="تذكير") is None:
+                reminder = wait_for_bot_message(PATIENT_AR, 0, timeout=20, needle="تذكير")
+                if reminder is None:
                     raise RuntimeError("no reminder arrived")
                 time.sleep(1)
                 snap(PATIENT_AR)
-                transcript.append(("bot", PATIENT_AR, "(reminder, sent by the reminder loop)"))
+                transcript.append(("bot", PATIENT_AR, reminder))
                 continue
 
             before = http_json("/simulator/history?wa_id=" + step["wa"])

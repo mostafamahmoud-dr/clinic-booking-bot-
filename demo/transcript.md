@@ -68,7 +68,13 @@ Recorded by `demo/record_demo.py` against the running bot.
 
 **Bot (201000000001):**
 
-(reminder, sent by the reminder loop)
+تذكير بموعدك في عيادة النور
+
+الخميس 10 ديسمبر، 10:00 ص
+مع د. سارة
+رقم الحجز: AD106BA
+
+لو محتاج تأجل أو تلغي، رد علينا هنا.
 
 **Patient (201000000001):**
 
@@ -100,7 +106,13 @@ Recorded by `demo/record_demo.py` against the running bot.
 
 **Bot (201000000001):**
 
-(reminder, sent by the reminder loop)
+تذكير بموعدك في عيادة النور
+
+الاربع 9 ديسمبر، 11:30 ص
+مع د. سارة
+رقم الحجز: AD106BA
+
+لو محتاج تأجل أو تلغي، رد علينا هنا.
 
 **Patient (201000000001):**
 
